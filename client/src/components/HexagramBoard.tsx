@@ -100,7 +100,7 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
       return () => clearInterval(id);
     }, [turnExpiresAt]);
 
-    const timerRadius = 29;
+    const timerRadius = 33;
     const timerCirc = 2 * Math.PI * timerRadius;
     const total = totalSeconds || 30;
     const progress = Math.max(0, Math.min(1, secondsLeft / total));
@@ -114,8 +114,8 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
           r={timerRadius}
           fill="none"
           stroke="#ffffff"
-          strokeOpacity="0.18"
-          strokeWidth="3.2"
+          strokeOpacity="0.2"
+          strokeWidth="3.5"
         />
         <circle
           cx="0"
@@ -123,7 +123,7 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
           r={timerRadius}
           fill="none"
           stroke={secondsLeft <= 6 ? '#ef4444' : activeHex}
-          strokeWidth="3.5"
+          strokeWidth="3.8"
           strokeLinecap="round"
           strokeDasharray={timerCirc}
           strokeDashoffset={dashOffset}
@@ -361,15 +361,17 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
   const diceRolling = Boolean(diceVisual?.rolling);
   const pips = CENTER_DICE_PIPS[diceVal] ?? CENTER_DICE_PIPS[6];
 
-  const half = spec.viewBoxHalf;
   const cellW = spec.cellSize;
   const isRadial = room.boardFormat === '5p' || room.boardFormat === '6p';
+  const viewBoxStr = isRadial
+    ? '-318 -318 636 636'
+    : '-290 -315 580 630';
 
   return (
     <div className="relative w-full h-full flex items-center justify-center select-none">
       <svg
-        viewBox={`${-half} ${-half} ${half * 2} ${half * 2}`}
-        className="w-full h-full max-w-[min(96vw,740px)] max-h-[min(82dvh,740px)]"
+        viewBox={viewBoxStr}
+        className="w-full h-full max-w-[min(100vw,860px)] max-h-[min(90dvh,860px)]"
         role="img"
         aria-label={`${room.boardFormat} Ludo board`}
       >
@@ -757,7 +759,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
             <circle
               cx="0"
               cy="0"
-              r="34"
+              r="38"
               fill="#2e1065"
               stroke="#ffffff"
               strokeWidth="2"
@@ -778,10 +780,10 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
             <circle
               cx="0"
               cy="0"
-              r="33"
+              r="37"
               fill="none"
               stroke={currentMeta?.hex ?? '#ffffff'}
-              strokeWidth="2.5"
+              strokeWidth="2.8"
               className="animate-token-pulse"
             />
           )}
@@ -789,25 +791,25 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           {/* Center Dice */}
           <g className={diceRolling ? 'animate-dice-tumble' : undefined}>
             <rect
-              x="-20"
-              y="-20"
-              width="40"
-              height="40"
-              rx="9"
+              x="-23"
+              y="-23"
+              width="46"
+              height="46"
+              rx="10"
               fill="#ffffff"
               stroke={
                 canRollNow && currentMeta
                   ? currentMeta.hex
                   : '#cbd5e1'
               }
-              strokeWidth={canRollNow ? '3' : '1.5'}
+              strokeWidth={canRollNow ? '3.2' : '1.6'}
             />
             {pips.map(([px, py], i) => (
               <circle
                 key={`cpip-${i}`}
-                cx={px}
-                cy={py}
-                r="3.4"
+                cx={px * 1.15}
+                cy={py * 1.15}
+                r="3.8"
                 fill={
                   diceVal === 6 && currentMeta
                     ? currentMeta.hex
@@ -864,44 +866,44 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                 <circle
                   cx="0"
                   cy="0"
-                  r="19"
+                  r="20.5"
                   fill={meta.hex}
-                  fillOpacity="0.3"
+                  fillOpacity="0.32"
                   stroke="#ffffff"
                   strokeWidth="2.5"
                   className="animate-token-pulse"
                 />
               )}
 
-              {t.isMovable && <circle cx="0" cy="0" r="21" fill="transparent" />}
+              {t.isMovable && <circle cx="0" cy="0" r="23" fill="transparent" />}
 
               <g>
                 <circle
                   cx="0"
-                  cy="2"
-                  r={finished ? 10 : 12.5}
+                  cy="2.2"
+                  r={finished ? 11 : 14}
                   fill="#0f172a"
                   fillOpacity="0.28"
                 />
                 <circle
                   cx="0"
                   cy="0"
-                  r={finished ? 10 : 12.5}
+                  r={finished ? 11 : 14}
                   fill={meta.hex}
                   stroke="#ffffff"
-                  strokeWidth={t.isMovable ? 3 : 2.2}
+                  strokeWidth={t.isMovable ? 3 : 2.3}
                 />
                 <circle
                   cx="0"
                   cy="0"
-                  r={finished ? 5 : 6.5}
+                  r={finished ? 5.5 : 7.2}
                   fill={meta.darkHex}
                   fillOpacity="0.5"
                   stroke="#ffffff"
                   strokeOpacity="0.6"
                   strokeWidth="1.2"
                 />
-                <circle cx="-3.2" cy="-3.2" r="2.4" fill="#ffffff" fillOpacity="0.7" />
+                <circle cx="-3.6" cy="-3.6" r="2.6" fill="#ffffff" fillOpacity="0.7" />
               </g>
             </g>
           );
