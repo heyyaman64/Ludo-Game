@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: gossip-central-server
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm --workspace=shared run build && npm --workspace=server run build
+    startCommand: npm --workspace=server run start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        sync: false

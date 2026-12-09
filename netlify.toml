@@ -1,0 +1,8 @@
+[build]
+  command = "npm install --include=dev && npm --workspace=shared run build && npm --workspace=client run build"
+  publish = "client/dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

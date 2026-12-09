@@ -1,0 +1,7 @@
+{
+  "buildCommand": "npm install --include=dev && npm --workspace=shared run build && npm --workspace=client run build",
+  "outputDirectory": "client/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
