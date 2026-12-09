@@ -47,34 +47,34 @@ interface PositionedToken {
 const CENTER_DICE_PIPS: Record<number, Array<[number, number]>> = {
   1: [[0, 0]],
   2: [
-    [-8.5, -8.5],
-    [8.5, 8.5],
+    [-9.5, -9.5],
+    [9.5, 9.5],
   ],
   3: [
-    [-8.5, -8.5],
+    [-9.5, -9.5],
     [0, 0],
-    [8.5, 8.5],
+    [9.5, 9.5],
   ],
   4: [
-    [-8.5, -8.5],
-    [8.5, -8.5],
-    [-8.5, 8.5],
-    [8.5, 8.5],
+    [-9.5, -9.5],
+    [9.5, -9.5],
+    [-9.5, 9.5],
+    [9.5, 9.5],
   ],
   5: [
-    [-8.5, -8.5],
-    [8.5, -8.5],
+    [-9.5, -9.5],
+    [9.5, -9.5],
     [0, 0],
-    [-8.5, 8.5],
-    [8.5, 8.5],
+    [-9.5, 9.5],
+    [9.5, 9.5],
   ],
   6: [
-    [-8.5, -9.5],
-    [8.5, -9.5],
-    [-8.5, 0],
-    [8.5, 0],
-    [-8.5, 9.5],
-    [8.5, 9.5],
+    [-9.5, -10.5],
+    [9.5, -10.5],
+    [-9.5, 0],
+    [9.5, 0],
+    [-9.5, 10.5],
+    [9.5, 10.5],
   ],
 };
 
@@ -105,7 +105,7 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
       return () => clearInterval(id);
     }, [turnExpiresAt]);
 
-    const timerRadius = 33;
+    const timerRadius = 35;
     const timerCirc = 2 * Math.PI * timerRadius;
     const total = totalSeconds || 30;
     const progress = Math.max(0, Math.min(1, secondsLeft / total));
@@ -119,8 +119,8 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
           r={timerRadius}
           fill="none"
           stroke="#ffffff"
-          strokeOpacity="0.2"
-          strokeWidth="3.5"
+          strokeOpacity="0.22"
+          strokeWidth="3.8"
         />
         <circle
           cx="0"
@@ -128,7 +128,7 @@ const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
           r={timerRadius}
           fill="none"
           stroke={secondsLeft <= 6 ? '#ef4444' : activeHex}
-          strokeWidth="3.8"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={timerCirc}
           strokeDashoffset={dashOffset}
@@ -313,8 +313,8 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
         let scale = 1;
 
         if (count > 1) {
-          scale = count <= 2 ? 0.85 : 0.72;
-          const radius = item.step === spec.finishStep ? 9 : count === 2 ? 6.5 : 8.5;
+          scale = count <= 2 ? 0.84 : 0.72;
+          const radius = item.step === spec.finishStep ? 9.5 : count === 2 ? 6.5 : 8.5;
           const angle = (idx * 2 * Math.PI) / count - Math.PI / 2;
           dx = Math.cos(angle) * radius;
           dy = Math.sin(angle) * radius;
@@ -371,26 +371,44 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
 
   const cellW = spec.cellSize;
   const isRadial = room.boardFormat === '5p' || room.boardFormat === '6p';
-  const viewBoxStr = isRadial
-    ? '-318 -318 636 636'
-    : '-290 -315 580 630';
+  const viewBoxStr = isRadial ? '-326 -326 652 652' : '-290 -324 580 648';
+
+  const tabW = isRadial ? 190 : 220;
+  const tabH = 36;
+  const micX = isRadial ? -76 : -90;
+  const nameX = isRadial ? -58 : -72;
+  const livesX = (isSelf: boolean) =>
+    isRadial ? (isSelf ? 70 : 38) : isSelf ? 84 : 52;
+  const giftX = isRadial ? 75 : 90;
 
   return (
     <div className="relative w-full h-full flex items-center justify-center select-none">
       <svg
         viewBox={viewBoxStr}
-        className="w-full h-full max-w-[min(100vw,860px)] max-h-[min(90dvh,860px)]"
+        className="w-full h-full max-w-[min(100vw,920px)] max-h-[min(92dvh,920px)]"
         role="img"
         aria-label={`${room.boardFormat} Ludo board`}
       >
+        {/* Crisp outer tray frame for 2p/4p square board */}
+        {!isRadial && (
+          <rect
+            x="-288"
+            y="-288"
+            width="576"
+            height="576"
+            rx="16"
+            className="fill-slate-200 dark:fill-slate-800 stroke-slate-400 dark:stroke-slate-700"
+            strokeWidth="3"
+          />
+        )}
 
         {/* Arm Background Plates */}
         {spec.armOutlines.map((poly, armIdx) => (
           <polygon
             key={`arm-plate-${armIdx}`}
             points={pointsToSvgString(poly)}
-            className="fill-white dark:fill-slate-900 stroke-slate-700 dark:stroke-slate-600"
-            strokeWidth="1.6"
+            className="fill-white dark:fill-slate-900 stroke-slate-500 dark:stroke-slate-700"
+            strokeWidth="1.8"
             strokeLinejoin="round"
           />
         ))}
@@ -426,7 +444,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                   key={`sq-tri-${armIdx}`}
                   points={`0,0 ${vLeft.x},${vLeft.y} ${vRight.x},${vRight.y}`}
                   fill={isArmActive ? meta.hex : '#334155'}
-                  fillOpacity={isArmActive ? 0.92 : 0.35}
+                  fillOpacity={isArmActive ? 0.94 : 0.35}
                   className="stroke-slate-700 dark:stroke-slate-900"
                   strokeWidth="1.6"
                   strokeLinejoin="round"
@@ -436,7 +454,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           </g>
         )}
 
-        {/* Home Base Wedges / Corners + Name & Lives Tabs */}
+        {/* Home Base Wedges / Corners + Crisp Inner Yard + Large Nameplate */}
         {spec.bases.map((base) => {
           const armIdx = base.armIndex;
           const isArmActive = activeArmSet.has(armIdx);
@@ -450,49 +468,45 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
               <polygon
                 key={`inactive-base-${armIdx}`}
                 points={pointsToSvgString(base.wedgePolygon)}
-                className="fill-slate-200/80 dark:fill-slate-800/70 stroke-slate-400 dark:stroke-slate-700"
+                className="fill-slate-100 dark:fill-slate-800/80 stroke-slate-300 dark:stroke-slate-700"
                 strokeWidth="1.6"
                 strokeLinejoin="round"
               />
             );
           }
 
+          const maxChars = isRadial ? 9 : 11;
           const shortName = player
-            ? player.name.length > 7
-              ? `${player.name.slice(0, 6)}…`
+            ? player.name.length > maxChars
+              ? `${player.name.slice(0, maxChars - 1)}…`
               : player.name
             : '';
           const isSelf = player?.id === myPlayerId;
           const isLocallyMuted = player ? mutedPeerIds.has(player.id) : false;
           const isMicLive = player ? (isSelf ? micOn : player.micOn && !isLocallyMuted) : false;
           const isSpeaking = player ? speakingIds.has(player.id) && isMicLive : false;
-          const activeGift = player ? activeGiftsByPlayer[player.id] : undefined;
-          const giftSticker = activeGift
-            ? STICKER_CATALOG.find((s) => s.id === activeGift.stickerId)
-            : undefined;
-          const inwardGiftY = isRadial ? 36 : base.tabCenter.y < 0 ? 36 : -36;
 
           return (
             <g key={`base-${armIdx}`}>
-              {/* Outer Player Name + Voice + Lives + Gift Box Tab */}
+              {/* Outer Nameplate Bar (Large Name + Mic + Lives + Gift Box) */}
               {player && (
                 <g
                   transform={`translate(${base.tabCenter.x}, ${base.tabCenter.y}) rotate(${base.tabAngleDeg})`}
                 >
                   <rect
-                    x="-89"
-                    y="-14"
-                    width="178"
-                    height="28"
-                    rx="8"
+                    x={-tabW / 2}
+                    y={-tabH / 2}
+                    width={tabW}
+                    height={tabH}
+                    rx="10"
                     fill={meta.hex}
-                    className="stroke-slate-800 dark:stroke-slate-950"
-                    strokeWidth={isCurrentTurn ? '2.8' : '1.4'}
+                    stroke={isCurrentTurn ? '#ffffff' : '#1e293b'}
+                    strokeWidth={isCurrentTurn ? '3' : '1.6'}
                   />
                   <g transform={base.tabFlipText ? 'rotate(180)' : undefined}>
-                    {/* Clickable Voice / Mic icon right beside player's name */}
+                    {/* Mic Toggle / Mute Icon */}
                     <g
-                      transform="translate(-74, 0)"
+                      transform={`translate(${micX}, 0)`}
                       onClick={(e) => {
                         e.stopPropagation();
                         if (isSelf) {
@@ -517,7 +531,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                         <circle
                           cx="0"
                           cy="0"
-                          r="12"
+                          r="14.5"
                           fill="#10b981"
                           fillOpacity="0.45"
                           className="animate-token-pulse"
@@ -526,7 +540,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       <circle
                         cx="0"
                         cy="0"
-                        r="9.5"
+                        r="11.5"
                         fill={
                           isLocallyMuted
                             ? '#e11d48'
@@ -534,10 +548,9 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                             ? '#10b981'
                             : '#0f172a'
                         }
-                        fillOpacity={isLocallyMuted || isMicLive ? 0.95 : 0.35}
+                        fillOpacity={isLocallyMuted || isMicLive ? 0.96 : 0.36}
                       />
-                      {/* Mic glyph */}
-                      <g transform="scale(0.68)">
+                      <g transform="scale(0.82)">
                         <rect
                           x="-2.6"
                           y="-6.5"
@@ -567,12 +580,13 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       </g>
                     </g>
 
+                    {/* Bold Player Name */}
                     <text
-                      x="-59"
-                      y="4.5"
+                      x={nameX}
+                      y="5"
                       textAnchor="start"
-                      fontSize="11.5"
-                      fontWeight="700"
+                      fontSize="14.5"
+                      fontWeight="800"
                       fill={meta.contrastText}
                     >
                       {shortName}
@@ -580,34 +594,34 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       {!player.connected ? ' ⏸' : ''}
                     </text>
 
-                    {/* Lives badge or Rank */}
+                    {/* Lives Pill or Rank */}
                     {player.rank !== null ? (
                       <text
-                        x={isSelf ? 75 : 50}
-                        y="4.5"
+                        x={isSelf ? (isRadial ? 80 : 94) : (isRadial ? 52 : 66)}
+                        y="5"
                         textAnchor="end"
-                        fontSize="11.5"
-                        fontWeight="800"
+                        fontSize="14"
+                        fontWeight="900"
                         fill={meta.contrastText}
                       >
                         #{player.rank}
                       </text>
                     ) : (
-                      <g transform={`translate(${isSelf ? 66 : 42}, 0)`}>
+                      <g transform={`translate(${livesX(isSelf)}, 0)`}>
                         <rect
-                          x="-16"
-                          y="-9"
-                          width="32"
-                          height="18"
-                          rx="9"
+                          x="-18"
+                          y="-11"
+                          width="36"
+                          height="22"
+                          rx="11"
                           fill="#0f172a"
-                          fillOpacity="0.28"
+                          fillOpacity="0.32"
                         />
                         <text
                           x="0"
-                          y="4"
+                          y="4.5"
                           textAnchor="middle"
-                          fontSize="10.5"
+                          fontSize="12"
                           fontWeight="800"
                           fill={player.lives <= 2 ? '#fecdd3' : '#ffffff'}
                         >
@@ -616,10 +630,10 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       </g>
                     )}
 
-                    {/* Gift Box icon beside other players' names */}
+                    {/* Gift Box Button beside other players' names */}
                     {!isSelf && (
                       <g
-                        transform="translate(73, 0)"
+                        transform={`translate(${giftX}, 0)`}
                         onClick={(e) => {
                           e.stopPropagation();
                           if (player.connected) {
@@ -633,12 +647,11 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                         <circle
                           cx="0"
                           cy="0"
-                          r="10"
+                          r="12"
                           fill="#ffffff"
-                          fillOpacity="0.92"
+                          fillOpacity="0.95"
                         />
-                        {/* Wrapped gift box glyph */}
-                        <g transform="scale(0.82)">
+                        <g transform="scale(0.95)">
                           <rect
                             x="-5.5"
                             y="-2"
@@ -664,86 +677,52 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       </g>
                     )}
                   </g>
-
-                  {/* Floating Sticker delivered ONLY to this player's name-side box */}
-                  {giftSticker && activeGift && (
-                    <g transform={`translate(0, ${inwardGiftY}) rotate(${-base.tabAngleDeg})`}>
-                      <g key={activeGift.id} className="animate-gift-pop">
-                        <rect
-                          x="-44"
-                          y="-26"
-                          width="88"
-                          height="50"
-                          rx="14"
-                          fill="#ffffff"
-                          stroke={meta.hex}
-                          strokeWidth="2.5"
-                        />
-                        <text
-                          x="0"
-                          y="1"
-                          textAnchor="middle"
-                          fontSize="24"
-                        >
-                          {giftSticker.emoji}
-                        </text>
-                        <text
-                          x="0"
-                          y="17"
-                          textAnchor="middle"
-                          fontSize="9"
-                          fontWeight="700"
-                          fill="#334155"
-                        >
-                          from {activeGift.fromName.slice(0, 10)}
-                        </text>
-                      </g>
-                    </g>
-                  )}
                 </g>
               )}
 
-              {/* Active turn highlight halo */}
+              {/* Solid Colored Base Polygon */}
+              <polygon
+                points={pointsToSvgString(base.wedgePolygon)}
+                fill={meta.hex}
+                className="stroke-slate-700 dark:stroke-slate-900"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+
+              {/* Active turn glow frame inside base */}
               {isCurrentTurn && (
                 <polygon
                   points={pointsToSvgString(base.wedgePolygon)}
                   fill="none"
                   stroke="#ffffff"
-                  strokeWidth="5"
+                  strokeWidth="4.5"
                   strokeLinejoin="round"
-                  opacity="0.72"
+                  opacity="0.75"
                 />
               )}
 
-              {/* Solid Colored Wedge / Corner */}
-              <polygon
-                points={pointsToSvgString(base.wedgePolygon)}
-                fill={meta.hex}
-                className="stroke-slate-800 dark:stroke-slate-900"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-              />
-
-              {/* Circular Yard Cutout */}
+              {/* Pro White Circular Yard Pad */}
               <circle
                 cx={base.center.x}
                 cy={base.center.y}
-                r={base.circleRadius}
-                fill={meta.hex}
-                className="stroke-slate-800/80 dark:stroke-slate-950/80"
-                strokeWidth="1.6"
+                r={base.circleRadius * 0.92}
+                fill="#ffffff"
+                fillOpacity="0.96"
+                stroke={meta.darkHex}
+                strokeOpacity="0.35"
+                strokeWidth="2.5"
               />
 
-              {/* 4 White Token Circles */}
+              {/* 4 Colored Recessed Token Sockets */}
               {base.slots.map((slot, sIdx) => (
                 <circle
                   key={`slot-${armIdx}-${sIdx}`}
                   cx={slot.x}
                   cy={slot.y}
-                  r={isRadial ? 13 : 17}
-                  fill="#ffffff"
-                  className="stroke-slate-700/60"
-                  strokeWidth="1.2"
+                  r={isRadial ? 14 : 18}
+                  fill={meta.lightHex}
+                  stroke={meta.hex}
+                  strokeWidth="2"
                 />
               ))}
             </g>
@@ -781,24 +760,35 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                 }
                 className={
                   cell.kind === 'start' && isOwnerActive
-                    ? 'stroke-slate-700 dark:stroke-slate-900'
-                    : 'fill-white dark:fill-slate-900 stroke-slate-600 dark:stroke-slate-700'
+                    ? 'stroke-slate-700/80 dark:stroke-slate-900'
+                    : cell.kind === 'safe'
+                    ? 'fill-amber-50 dark:fill-amber-950/50 stroke-slate-400 dark:stroke-slate-700'
+                    : 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-700'
                 }
                 strokeWidth="1.2"
               />
 
+              {cell.kind === 'start' && isOwnerActive && (
+                <path
+                  d="M 0 8 L -6.5 -2 L -2.4 -2 L -2.4 -9 L 2.4 -9 L 2.4 -2 L 6.5 -2 Z"
+                  fill={meta?.contrastText ?? '#ffffff'}
+                  opacity="0.9"
+                />
+              )}
+
               {isTipArrow && armHasPlayer && (
                 <path
-                  d="M 0 8 L -6 1 L -2.2 1 L -2.2 -8 L 2.2 -8 L 2.2 1 L 6 1 Z"
+                  d="M 0 9 L -7 1 L -2.6 1 L -2.6 -9 L 2.6 -9 L 2.6 1 L 7 1 Z"
                   fill={armMeta.hex}
                 />
               )}
 
               {cell.kind === 'safe' && (
                 <path
-                  d="M0,-10 L2.9,-3.6 L9.8,-3.1 L4.4,1.6 L6,8.4 L0,4.8 L-6,8.4 L-4.4,1.6 L-9.8,-3.1 L-2.9,-3.6 Z"
-                  fill="none"
-                  className="stroke-slate-700 dark:stroke-amber-400"
+                  d="M0,-10.5 L3,-3.8 L10.2,-3.2 L4.6,1.6 L6.3,8.8 L0,5 L-6.3,8.8 L-4.6,1.6 L-10.2,-3.2 L-3,-3.8 Z"
+                  fill="#f59e0b"
+                  fillOpacity="0.24"
+                  stroke="#d97706"
                   strokeWidth="1.6"
                   strokeLinejoin="round"
                 />
@@ -828,11 +818,14 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                   fill={isArmActive ? meta.hex : undefined}
                   className={
                     isArmActive
-                      ? 'stroke-slate-700 dark:stroke-slate-900'
-                      : 'fill-slate-200 dark:fill-slate-800 stroke-slate-500 dark:stroke-slate-700'
+                      ? 'stroke-white/70 dark:stroke-slate-900/80'
+                      : 'fill-slate-100 dark:fill-slate-800 stroke-slate-300 dark:stroke-slate-700'
                   }
                   strokeWidth="1.2"
                 />
+                {isArmActive && (
+                  <circle cx="0" cy="0" r="4" fill="#ffffff" fillOpacity="0.35" />
+                )}
               </g>
             ));
         })}
@@ -847,19 +840,19 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           {isRadial ? (
             <polygon
               points={pointsToSvgString(spec.centerPolygon)}
-              fill="#2e1065"
-              className="stroke-slate-900"
-              strokeWidth="2"
+              fill="#1e1b4b"
+              stroke="#0f172a"
+              strokeWidth="2.4"
               strokeLinejoin="round"
             />
           ) : (
             <circle
               cx="0"
               cy="0"
-              r="38"
-              fill="#2e1065"
+              r="41"
+              fill="#1e1b4b"
               stroke="#ffffff"
-              strokeWidth="2"
+              strokeWidth="2.5"
             />
           )}
 
@@ -877,10 +870,10 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
             <circle
               cx="0"
               cy="0"
-              r="37"
+              r="39"
               fill="none"
               stroke={currentMeta?.hex ?? '#ffffff'}
-              strokeWidth="2.8"
+              strokeWidth="3"
               className="animate-token-pulse"
             />
           )}
@@ -888,25 +881,35 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           {/* Center Dice */}
           <g className={diceRolling ? 'animate-dice-tumble' : undefined}>
             <rect
-              x="-23"
-              y="-23"
-              width="46"
-              height="46"
-              rx="10"
+              x="-24"
+              y="-24"
+              width="48"
+              height="48"
+              rx="11"
               fill="#ffffff"
               stroke={
                 canRollNow && currentMeta
                   ? currentMeta.hex
                   : '#cbd5e1'
               }
-              strokeWidth={canRollNow ? '3.2' : '1.6'}
+              strokeWidth={canRollNow ? '3.4' : '1.8'}
+            />
+            <rect
+              x="-20"
+              y="-20"
+              width="40"
+              height="40"
+              rx="8"
+              fill="none"
+              stroke="#e2e8f0"
+              strokeWidth="1"
             />
             {pips.map(([px, py], i) => (
               <circle
                 key={`cpip-${i}`}
-                cx={px * 1.15}
-                cy={py * 1.15}
-                r="3.8"
+                cx={px}
+                cy={py}
+                r="4"
                 fill={
                   diceVal === 6 && currentMeta
                     ? currentMeta.hex
@@ -921,7 +924,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
         {hoverTargetCoord && (
           <g transform={`translate(${hoverTargetCoord.x}, ${hoverTargetCoord.y})`}>
             <circle
-              r="16"
+              r="17"
               fill="none"
               stroke="#10b981"
               strokeWidth="3"
@@ -963,44 +966,113 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                 <circle
                   cx="0"
                   cy="0"
-                  r="20.5"
+                  r="21"
                   fill={meta.hex}
-                  fillOpacity="0.32"
+                  fillOpacity="0.34"
                   stroke="#ffffff"
-                  strokeWidth="2.5"
+                  strokeWidth="2.8"
                   className="animate-token-pulse"
                 />
               )}
 
-              {t.isMovable && <circle cx="0" cy="0" r="23" fill="transparent" />}
+              {t.isMovable && <circle cx="0" cy="0" r="24" fill="transparent" />}
 
               <g>
                 <circle
                   cx="0"
-                  cy="2.2"
-                  r={finished ? 11 : 14}
+                  cy="2.4"
+                  r={finished ? 11.5 : 14.5}
                   fill="#0f172a"
-                  fillOpacity="0.28"
+                  fillOpacity="0.3"
                 />
                 <circle
                   cx="0"
                   cy="0"
-                  r={finished ? 11 : 14}
+                  r={finished ? 11.5 : 14.5}
                   fill={meta.hex}
                   stroke="#ffffff"
-                  strokeWidth={t.isMovable ? 3 : 2.3}
+                  strokeWidth={t.isMovable ? 3.2 : 2.5}
                 />
                 <circle
                   cx="0"
                   cy="0"
-                  r={finished ? 5.5 : 7.2}
+                  r={finished ? 5.8 : 7.5}
                   fill={meta.darkHex}
-                  fillOpacity="0.5"
+                  fillOpacity="0.52"
                   stroke="#ffffff"
-                  strokeOpacity="0.6"
+                  strokeOpacity="0.65"
                   strokeWidth="1.2"
                 />
-                <circle cx="-3.6" cy="-3.6" r="2.6" fill="#ffffff" fillOpacity="0.7" />
+                <circle cx="-3.8" cy="-3.8" r="2.8" fill="#ffffff" fillOpacity="0.72" />
+              </g>
+            </g>
+          );
+        })}
+
+        {/* Full-Base Gift Overlay (shows sticker big across the target player's ENTIRE color box!) */}
+        {spec.bases.map((base) => {
+          const player = playerByArm.get(base.armIndex);
+          if (!player) return null;
+          const activeGift = activeGiftsByPlayer[player.id];
+          if (!activeGift) return null;
+          const sticker = STICKER_CATALOG.find((s) => s.id === activeGift.stickerId);
+          if (!sticker) return null;
+          const meta = COLOR_META[player.color];
+
+          return (
+            <g
+              key={`gift-full-${player.id}-${activeGift.id}`}
+              className="pointer-events-none"
+            >
+              {/* Full colored box celebration glow */}
+              <polygon
+                points={pointsToSvgString(base.wedgePolygon)}
+                fill={meta.hex}
+                fillOpacity="0.88"
+                stroke="#fde047"
+                strokeWidth="4.5"
+                strokeLinejoin="round"
+                className="animate-gift-pop"
+              />
+              <g transform={`translate(${base.center.x}, ${base.center.y})`}>
+                <g className="animate-gift-pop">
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r={isRadial ? 48 : 66}
+                    fill="#ffffff"
+                    fillOpacity="0.96"
+                    stroke={meta.hex}
+                    strokeWidth="3.5"
+                  />
+                  <text
+                    x="0"
+                    y={isRadial ? 16 : 22}
+                    textAnchor="middle"
+                    fontSize={isRadial ? 54 : 74}
+                  >
+                    {sticker.emoji}
+                  </text>
+                  <rect
+                    x={isRadial ? -44 : -56}
+                    y={isRadial ? 26 : 38}
+                    width={isRadial ? 88 : 112}
+                    height="22"
+                    rx="11"
+                    fill="#0f172a"
+                    fillOpacity="0.88"
+                  />
+                  <text
+                    x="0"
+                    y={isRadial ? 40 : 52}
+                    textAnchor="middle"
+                    fontSize={isRadial ? 10.5 : 12}
+                    fontWeight="800"
+                    fill="#ffffff"
+                  >
+                    from {activeGift.fromName.slice(0, 12)}
+                  </text>
+                </g>
               </g>
             </g>
           );

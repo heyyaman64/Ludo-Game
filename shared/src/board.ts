@@ -277,7 +277,7 @@ function buildSquareSpec(format: '2p' | '4p'): BoardSpec {
         roundPt(cx + slotOff, cy + slotOff),
       ],
       wedgePolygon,
-      tabCenter: roundPt(cx, sy * (outerEdge + 13)),
+      tabCenter: roundPt(cx, sy * (outerEdge + 19)),
       tabAngleDeg: 0,
       tabFlipText: false,
     });
@@ -466,7 +466,7 @@ function buildRadialSpec(format: '5p' | '6p'): BoardSpec {
     const circleRadius = Number((rIn * 0.85).toFixed(2));
     const slotOffset = format === '5p' ? 19 : 18;
 
-    const tabCenter = polarToWorld(apexDist + H + 12, bisectorDeg);
+    const tabCenter = polarToWorld(apexDist + H + 19, bisectorDeg);
     const normDeg = ((bisectorDeg % 360) + 360) % 360;
     const tabFlipText = normDeg > 95 && normDeg < 265;
 
