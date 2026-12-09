@@ -27,6 +27,8 @@ app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '16kb' }));
 
 const httpServer = http.createServer(app);
+httpServer.keepAliveTimeout = 65_000;
+httpServer.headersTimeout = 66_000;
 
 const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: {
@@ -34,8 +36,9 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
     methods: ['GET', 'POST'],
   },
   maxHttpBufferSize: 1e5,
-  pingInterval: 10000,
-  pingTimeout: 5000,
+  perMessageDeflate: false,
+  pingInterval: 25_000,
+  pingTimeout: 20_000,
 });
 
 const roomManager = new RoomManager({

@@ -50,7 +50,7 @@ export interface ServerRoom {
 }
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const MAX_LOGS = 80;
+const MAX_LOGS = 20;
 export const RECONNECT_GRACE_MS = 60_000;
 const DISCONNECTED_AUTOPLAY_DELAY_MS = 1_500;
 const AUTO_SKIP_HOLD_MS = 950;
@@ -121,7 +121,7 @@ export function toPublicRoomState(room: ServerRoom): RoomState {
       stepsTraversed: [...m.stepsTraversed],
     })),
     winners: [...room.winners],
-    logs: [...room.logs],
+    logs: [],
     lastMove: room.lastMove ? { ...room.lastMove } : null,
     seq: room.seq,
   };

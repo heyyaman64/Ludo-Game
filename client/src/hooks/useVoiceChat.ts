@@ -38,6 +38,7 @@ export function useVoiceChat({
   const [micOn, setMicOn] = useState(false);
   const [mutedPeerIds, setMutedPeerIds] = useState<Set<string>>(() => new Set());
   const [speakingIds, setSpeakingIds] = useState<Set<string>>(() => new Set());
+  const [streamEpoch, setStreamEpoch] = useState(0);
 
   const localStreamRef = useRef<MediaStream | null>(null);
   const peersRef = useRef<Map<string, PeerEntry>>(new Map());
@@ -68,6 +69,7 @@ export function useVoiceChat({
       audioElsRef.current.delete(peerId);
     }
     remoteStreamsRef.current.delete(peerId);
+    setStreamEpoch((n) => n + 1);
   }, []);
 
   const cleanupAllPeers = useCallback(() => {
@@ -132,6 +134,7 @@ export function useVoiceChat({
       pc.ontrack = (ev) => {
         const remoteStream = ev.streams[0] ?? new MediaStream([ev.track]);
         remoteStreamsRef.current.set(peerId, remoteStream);
+        setStreamEpoch((n) => n + 1);
 
         let audio = audioElsRef.current.get(peerId);
         if (!audio) {
@@ -175,9 +178,16 @@ export function useVoiceChat({
     []
   );
 
-  // Sync peer connections whenever room membership or voice state changes
+  const voiceRosterKey = room
+    ? room.players
+        .map((p) => `${p.id}:${p.connected ? 1 : 0}:${p.micOn ? 1 : 0}`)
+        .join('|')
+    : '';
+  const hasRoom = Boolean(room);
+
+  // Sync peer connections only when membership, connection, or mic state changes
   useEffect(() => {
-    if (!room || !myPlayerId) {
+    if (!hasRoom || !myPlayerId || !voiceRosterKey) {
       if (localStreamRef.current) {
         localStreamRef.current.getTracks().forEach((t) => t.stop());
         localStreamRef.current = null;
@@ -187,9 +197,12 @@ export function useVoiceChat({
       return;
     }
 
-    const otherConnected = room.players.filter(
-      (p) => p.id !== myPlayerId && p.connected
-    );
+    const parsed = voiceRosterKey.split('|').map((row) => {
+      const [id, conn, mic] = row.split(':');
+      return { id, connected: conn === '1', micOn: mic === '1' };
+    });
+
+    const otherConnected = parsed.filter((p) => p.id !== myPlayerId && p.connected);
     const activeIds = new Set(otherConnected.map((p) => p.id));
 
     // Close connections for peers who left or disconnected
@@ -212,7 +225,7 @@ export function useVoiceChat({
         getOrCreatePeer(other.id);
       }
     }
-  }, [room, myPlayerId, micOn, cleanupAllPeers, cleanupPeer, getOrCreatePeer]);
+  }, [hasRoom, voiceRosterKey, myPlayerId, micOn, cleanupAllPeers, cleanupPeer, getOrCreatePeer]);
 
   // Handle incoming WebRTC signaling messages
   useEffect(() => {
@@ -285,7 +298,7 @@ export function useVoiceChat({
   // Lightweight audio level polling for speaking indicators
   useEffect(() => {
     const hasAnyStream = Boolean(localStreamRef.current) || remoteStreamsRef.current.size > 0;
-    if (!room || !hasAnyStream) {
+    if (!hasRoom || !hasAnyStream) {
       setSpeakingIds(new Set());
       return;
     }
@@ -356,7 +369,7 @@ export function useVoiceChat({
       }
       void ctx.close().catch(() => {});
     };
-  }, [room, myPlayerId, micOn, mutedPeerIds]);
+  }, [hasRoom, myPlayerId, micOn, mutedPeerIds, streamEpoch]);
 
   useEffect(() => {
     return () => {

@@ -63,12 +63,19 @@ export function useLudoSocket() {
   }, [toast]);
 
   useEffect(() => {
+    // Use direct WebSocket first when connecting to a separate production backend URL (cuts handshake latency),
+    // and polling-first when going through Vite's local dev proxy.
+    const transports: Array<'websocket' | 'polling'> = SERVER_URL
+      ? ['websocket', 'polling']
+      : ['polling', 'websocket'];
+
     const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(SERVER_URL, {
-      transports: ['polling', 'websocket'],
+      transports,
       reconnection: true,
       reconnectionAttempts: Infinity,
-      reconnectionDelay: 800,
+      reconnectionDelay: 600,
       reconnectionDelayMax: 4000,
+      timeout: 20000,
     });
     socketRef.current = socket;
 
@@ -307,10 +314,26 @@ export function useLudoSocket() {
   }, [showToast]);
 
   const rollDice = useCallback(() => {
+    const curr = room;
+    if (curr && curr.currentTurnPlayerId && curr.turnPhase === 'awaiting_roll') {
+      const active = curr.players.find((p) => p.id === curr.currentTurnPlayerId);
+      if (active) {
+        setDiceVisual((prev) => ({
+          playerId: active.id,
+          color: active.color,
+          value: prev?.value ?? 6,
+          rolling: true,
+          cancelled: false,
+        }));
+      }
+    }
     socketRef.current?.emit('game:roll_dice', (res) => {
-      if (!res.ok && res.error) showToast(res.error);
+      if (!res.ok) {
+        setDiceVisual((prev) => (prev ? { ...prev, rolling: false } : null));
+        if (res.error) showToast(res.error);
+      }
     });
-  }, [showToast]);
+  }, [room, showToast]);
 
   const moveToken = useCallback((tokenIndex: number) => {
     socketRef.current?.emit('game:move_token', { tokenIndex }, (res) => {

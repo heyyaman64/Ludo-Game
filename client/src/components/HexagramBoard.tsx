@@ -77,6 +77,63 @@ function pointsToSvgString(pts: Point2D[]): string {
   return pts.map((p) => `${p.x},${p.y}`).join(' ');
 }
 
+interface CenterTimerRingProps {
+  turnExpiresAt: number | null;
+  totalSeconds: number;
+  activeHex: string;
+}
+
+const CenterTimerRing: React.FC<CenterTimerRingProps> = React.memo(
+  ({ turnExpiresAt, totalSeconds, activeHex }) => {
+    const [secondsLeft, setSecondsLeft] = useState<number>(totalSeconds);
+
+    useEffect(() => {
+      const update = () => {
+        if (!turnExpiresAt) {
+          setSecondsLeft(0);
+          return;
+        }
+        setSecondsLeft(Math.max(0, Math.ceil((turnExpiresAt - Date.now()) / 1000)));
+      };
+      update();
+      const id = setInterval(update, 500);
+      return () => clearInterval(id);
+    }, [turnExpiresAt]);
+
+    const timerRadius = 29;
+    const timerCirc = 2 * Math.PI * timerRadius;
+    const total = totalSeconds || 30;
+    const progress = Math.max(0, Math.min(1, secondsLeft / total));
+    const dashOffset = timerCirc * (1 - progress);
+
+    return (
+      <g transform="rotate(-90)">
+        <circle
+          cx="0"
+          cy="0"
+          r={timerRadius}
+          fill="none"
+          stroke="#ffffff"
+          strokeOpacity="0.18"
+          strokeWidth="3.2"
+        />
+        <circle
+          cx="0"
+          cy="0"
+          r={timerRadius}
+          fill="none"
+          stroke={secondsLeft <= 6 ? '#ef4444' : activeHex}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeDasharray={timerCirc}
+          strokeDashoffset={dashOffset}
+          style={{ transition: 'stroke-dashoffset 500ms linear' }}
+        />
+      </g>
+    );
+  }
+);
+
 export const HexagramBoard: React.FC<HexagramBoardProps> = ({
   room,
   myPlayerId,
@@ -91,23 +148,9 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
 }) => {
   const [animatedStepMap, setAnimatedStepMap] = useState<Record<string, number>>({});
   const [hoveredMove, setHoveredMove] = useState<MoveOption | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number>(room.settings.turnTimerSeconds);
 
   const spec = useMemo(() => getBoardSpec(room.boardFormat), [room.boardFormat]);
   const lastMoveId = room.lastMove?.id ?? null;
-
-  useEffect(() => {
-    const update = () => {
-      if (!room.turnExpiresAt || room.phase !== 'playing') {
-        setSecondsLeft(0);
-        return;
-      }
-      setSecondsLeft(Math.max(0, Math.ceil((room.turnExpiresAt - Date.now()) / 1000)));
-    };
-    update();
-    const id = setInterval(update, 250);
-    return () => clearInterval(id);
-  }, [room.turnExpiresAt, room.phase]);
 
   useEffect(() => {
     const ev = room.lastMove;
@@ -322,25 +365,14 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
   const cellW = spec.cellSize;
   const isRadial = room.boardFormat === '5p' || room.boardFormat === '6p';
 
-  const timerRadius = 29;
-  const timerCirc = 2 * Math.PI * timerRadius;
-  const totalSecs = room.settings.turnTimerSeconds || 30;
-  const timerProgress = Math.max(0, Math.min(1, secondsLeft / totalSecs));
-  const timerDashOffset = timerCirc * (1 - timerProgress);
-
   return (
     <div className="relative w-full h-full flex items-center justify-center select-none">
       <svg
         viewBox={`${-half} ${-half} ${half * 2} ${half * 2}`}
-        className="w-full h-full max-w-[min(96vw,740px)] max-h-[min(82dvh,740px)] drop-shadow-xl"
+        className="w-full h-full max-w-[min(96vw,740px)] max-h-[min(82dvh,740px)]"
         role="img"
         aria-label={`${room.boardFormat} Ludo board`}
       >
-        <defs>
-          <filter id="token-shadow" x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.38" />
-          </filter>
-        </defs>
 
         {/* Arm Background Plates */}
         {spec.armOutlines.map((poly, armIdx) => (
@@ -734,33 +766,11 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
 
           {/* Turn timer circular progress ring around center dice */}
           {room.phase === 'playing' && (
-            <g transform="rotate(-90)">
-              <circle
-                cx="0"
-                cy="0"
-                r={timerRadius}
-                fill="none"
-                stroke="#ffffff"
-                strokeOpacity="0.18"
-                strokeWidth="3.2"
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r={timerRadius}
-                fill="none"
-                stroke={
-                  secondsLeft <= 6
-                    ? '#ef4444'
-                    : currentMeta?.hex ?? '#ffffff'
-                }
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray={timerCirc}
-                strokeDashoffset={timerDashOffset}
-                style={{ transition: 'stroke-dashoffset 250ms linear' }}
-              />
-            </g>
+            <CenterTimerRing
+              turnExpiresAt={room.turnExpiresAt}
+              totalSeconds={room.settings.turnTimerSeconds}
+              activeHex={currentMeta?.hex ?? '#ffffff'}
+            />
           )}
 
           {/* Pulse ring when waiting for your roll */}
@@ -865,7 +875,14 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
 
               {t.isMovable && <circle cx="0" cy="0" r="21" fill="transparent" />}
 
-              <g filter="url(#token-shadow)">
+              <g>
+                <circle
+                  cx="0"
+                  cy="2"
+                  r={finished ? 10 : 12.5}
+                  fill="#0f172a"
+                  fillOpacity="0.28"
+                />
                 <circle
                   cx="0"
                   cy="0"
