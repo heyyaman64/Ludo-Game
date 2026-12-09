@@ -1,6 +1,6 @@
 import React from 'react';
 import { Medal, RotateCcw, Trophy } from 'lucide-react';
-import { COLOR_META, RoomState } from '@ludo/shared';
+import { COLOR_META, GiftStickerEvent, RoomState, StickerId } from '@ludo/shared';
 import { DiceRollVisual } from '../hooks/useLudoSocket';
 import { HexagramBoard } from './HexagramBoard';
 
@@ -11,8 +11,10 @@ interface GameViewProps {
   micOn: boolean;
   mutedPeerIds: Set<string>;
   speakingIds: Set<string>;
+  activeGiftsByPlayer: Record<string, GiftStickerEvent>;
   onToggleMic: () => void;
   onToggleMutePeer: (peerId: string) => void;
+  onSendGift: (targetPlayerId: string, stickerId: StickerId) => void;
   onRollDice: () => void;
   onMoveToken: (tokenIndex: number) => void;
   onPlayAgain: () => void;
@@ -26,8 +28,10 @@ export const GameView: React.FC<GameViewProps> = ({
   micOn,
   mutedPeerIds,
   speakingIds,
+  activeGiftsByPlayer,
   onToggleMic,
   onToggleMutePeer,
+  onSendGift,
   onRollDice,
   onMoveToken,
   onPlayAgain,
@@ -94,8 +98,10 @@ export const GameView: React.FC<GameViewProps> = ({
           micOn={micOn}
           mutedPeerIds={mutedPeerIds}
           speakingIds={speakingIds}
+          activeGiftsByPlayer={activeGiftsByPlayer}
           onToggleMic={onToggleMic}
           onToggleMutePeer={onToggleMutePeer}
+          onSendGift={onSendGift}
           onRollDice={onRollDice}
           onMoveToken={onMoveToken}
         />

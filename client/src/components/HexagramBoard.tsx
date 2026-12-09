@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   COLOR_META,
+  GiftStickerEvent,
   MoveOption,
   PLAYER_COLORS,
   Player,
   PlayerColor,
   Point2D,
   RoomState,
+  STICKER_CATALOG,
+  StickerId,
   getBoardSpec,
   getTokenCoordinates,
 } from '@ludo/shared';
@@ -20,8 +23,10 @@ interface HexagramBoardProps {
   micOn: boolean;
   mutedPeerIds: Set<string>;
   speakingIds: Set<string>;
+  activeGiftsByPlayer: Record<string, GiftStickerEvent>;
   onToggleMic: () => void;
   onToggleMutePeer: (peerId: string) => void;
+  onSendGift: (targetPlayerId: string, stickerId: StickerId) => void;
   onRollDice: () => void;
   onMoveToken: (tokenIndex: number) => void;
 }
@@ -141,13 +146,16 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
   micOn,
   mutedPeerIds,
   speakingIds,
+  activeGiftsByPlayer,
   onToggleMic,
   onToggleMutePeer,
+  onSendGift,
   onRollDice,
   onMoveToken,
 }) => {
   const [animatedStepMap, setAnimatedStepMap] = useState<Record<string, number>>({});
   const [hoveredMove, setHoveredMove] = useState<MoveOption | null>(null);
+  const [giftTarget, setGiftTarget] = useState<Player | null>(null);
 
   const spec = useMemo(() => getBoardSpec(room.boardFormat), [room.boardFormat]);
   const lastMoveId = room.lastMove?.id ?? null;
@@ -450,26 +458,31 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           }
 
           const shortName = player
-            ? player.name.length > 8
-              ? `${player.name.slice(0, 7)}…`
+            ? player.name.length > 7
+              ? `${player.name.slice(0, 6)}…`
               : player.name
             : '';
           const isSelf = player?.id === myPlayerId;
           const isLocallyMuted = player ? mutedPeerIds.has(player.id) : false;
           const isMicLive = player ? (isSelf ? micOn : player.micOn && !isLocallyMuted) : false;
           const isSpeaking = player ? speakingIds.has(player.id) && isMicLive : false;
+          const activeGift = player ? activeGiftsByPlayer[player.id] : undefined;
+          const giftSticker = activeGift
+            ? STICKER_CATALOG.find((s) => s.id === activeGift.stickerId)
+            : undefined;
+          const inwardGiftY = isRadial ? 36 : base.tabCenter.y < 0 ? 36 : -36;
 
           return (
             <g key={`base-${armIdx}`}>
-              {/* Outer Player Name + Voice + Lives Tab */}
+              {/* Outer Player Name + Voice + Lives + Gift Box Tab */}
               {player && (
                 <g
                   transform={`translate(${base.tabCenter.x}, ${base.tabCenter.y}) rotate(${base.tabAngleDeg})`}
                 >
                   <rect
-                    x="-83"
+                    x="-89"
                     y="-14"
-                    width="166"
+                    width="178"
                     height="28"
                     rx="8"
                     fill={meta.hex}
@@ -479,7 +492,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                   <g transform={base.tabFlipText ? 'rotate(180)' : undefined}>
                     {/* Clickable Voice / Mic icon right beside player's name */}
                     <g
-                      transform="translate(-68, 0)"
+                      transform="translate(-74, 0)"
                       onClick={(e) => {
                         e.stopPropagation();
                         if (isSelf) {
@@ -555,7 +568,7 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                     </g>
 
                     <text
-                      x="-53"
+                      x="-59"
                       y="4.5"
                       textAnchor="start"
                       fontSize="11.5"
@@ -567,10 +580,10 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                       {!player.connected ? ' ⏸' : ''}
                     </text>
 
-                    {/* Lives badge or Rank right beside the name */}
+                    {/* Lives badge or Rank */}
                     {player.rank !== null ? (
                       <text
-                        x="71"
+                        x={isSelf ? 75 : 50}
                         y="4.5"
                         textAnchor="end"
                         fontSize="11.5"
@@ -580,11 +593,11 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                         #{player.rank}
                       </text>
                     ) : (
-                      <g transform="translate(59, 0)">
+                      <g transform={`translate(${isSelf ? 66 : 42}, 0)`}>
                         <rect
-                          x="-17"
+                          x="-16"
                           y="-9"
-                          width="34"
+                          width="32"
                           height="18"
                           rx="9"
                           fill="#0f172a"
@@ -602,7 +615,91 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
                         </text>
                       </g>
                     )}
+
+                    {/* Gift Box icon beside other players' names */}
+                    {!isSelf && (
+                      <g
+                        transform="translate(73, 0)"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (player.connected) {
+                            setGiftTarget(player);
+                          }
+                        }}
+                        className={player.connected ? 'cursor-pointer' : 'opacity-45'}
+                        role="button"
+                        aria-label={`Send gift sticker to ${player.name}`}
+                      >
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="10"
+                          fill="#ffffff"
+                          fillOpacity="0.92"
+                        />
+                        {/* Wrapped gift box glyph */}
+                        <g transform="scale(0.82)">
+                          <rect
+                            x="-5.5"
+                            y="-2"
+                            width="11"
+                            height="7.5"
+                            rx="1.2"
+                            fill="#ec4899"
+                          />
+                          <rect
+                            x="-6.5"
+                            y="-4.5"
+                            width="13"
+                            height="3"
+                            rx="1"
+                            fill="#db2777"
+                          />
+                          <rect x="-1" y="-4.5" width="2" height="10" fill="#fde047" />
+                          <path
+                            d="M 0 -4.5 C -2.5 -7.5, -5 -6, -1 -4.5 Z M 0 -4.5 C 2.5 -7.5, 5 -6, 1 -4.5 Z"
+                            fill="#fde047"
+                          />
+                        </g>
+                      </g>
+                    )}
                   </g>
+
+                  {/* Floating Sticker delivered ONLY to this player's name-side box */}
+                  {giftSticker && activeGift && (
+                    <g transform={`translate(0, ${inwardGiftY}) rotate(${-base.tabAngleDeg})`}>
+                      <g key={activeGift.id} className="animate-gift-pop">
+                        <rect
+                          x="-44"
+                          y="-26"
+                          width="88"
+                          height="50"
+                          rx="14"
+                          fill="#ffffff"
+                          stroke={meta.hex}
+                          strokeWidth="2.5"
+                        />
+                        <text
+                          x="0"
+                          y="1"
+                          textAnchor="middle"
+                          fontSize="24"
+                        >
+                          {giftSticker.emoji}
+                        </text>
+                        <text
+                          x="0"
+                          y="17"
+                          textAnchor="middle"
+                          fontSize="9"
+                          fontWeight="700"
+                          fill="#334155"
+                        >
+                          from {activeGift.fromName.slice(0, 10)}
+                        </text>
+                      </g>
+                    </g>
+                  )}
                 </g>
               )}
 
@@ -909,6 +1006,57 @@ export const HexagramBoard: React.FC<HexagramBoardProps> = ({
           );
         })}
       </svg>
+
+      {/* Sticker Picker Modal when a player's Gift Box is tapped */}
+      {giftTarget && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setGiftTarget(null)}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xl space-y-3 animate-float-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: COLOR_META[giftTarget.color].hex }}
+                />
+                <p className="font-bold text-sm truncate">
+                  Gift to {giftTarget.name}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGiftTarget(null)}
+                className="text-xs font-semibold px-2 py-1 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 gap-2">
+              {STICKER_CATALOG.map((sticker) => (
+                <button
+                  key={sticker.id}
+                  type="button"
+                  onClick={() => {
+                    onSendGift(giftTarget.id, sticker.id);
+                    setGiftTarget(null);
+                  }}
+                  className="flex flex-col items-center justify-center gap-0.5 py-2 px-1 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-pink-50 dark:hover:bg-pink-500/15 hover:border-pink-300 dark:hover:border-pink-500/40 active:scale-95 transition cursor-pointer"
+                >
+                  <span className="text-2xl leading-none">{sticker.emoji}</span>
+                  <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                    {sticker.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

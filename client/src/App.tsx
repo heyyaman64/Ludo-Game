@@ -18,6 +18,7 @@ export function App() {
     showToast,
     dismissToast,
     diceVisual,
+    activeGiftsByPlayer,
     createRoom,
     joinRoom,
     leaveRoom,
@@ -28,6 +29,7 @@ export function App() {
     rollDice,
     moveToken,
     playAgain,
+    sendGift,
   } = useLudoSocket();
 
   const {
@@ -102,8 +104,10 @@ export function App() {
           micOn={micOn}
           mutedPeerIds={mutedPeerIds}
           speakingIds={speakingIds}
+          activeGiftsByPlayer={activeGiftsByPlayer}
           onToggleMic={toggleMic}
           onToggleMutePeer={toggleMutePeer}
+          onSendGift={sendGift}
           onRollDice={rollDice}
           onMoveToken={moveToken}
           onPlayAgain={playAgain}

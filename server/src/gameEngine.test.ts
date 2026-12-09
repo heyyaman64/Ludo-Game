@@ -325,4 +325,24 @@ describe('Authoritative Ludo game rules', () => {
     expect(room.currentTurnPlayerId).toBe(p2.id);
     expect(room.phase).toBe('playing');
   });
+
+  it('sends gift stickers only between sender and chosen target player', () => {
+    const rm = createManager();
+    const c1 = rm.createRoom('s1', 'Aman', 'tok-11111111');
+    const code = c1.code!;
+    const j2 = rm.joinRoom('s2', code, 'Rahul', 'tok-22222222');
+    rm.joinRoom('s3', code, 'Priya', 'tok-33333333');
+
+    // Cannot gift self
+    const selfGift = rm.sendGift('s1', c1.playerId!, 'flower');
+    expect(selfGift.ok).toBe(false);
+
+    // Valid gift to Rahul
+    const okGift = rm.sendGift('s1', j2.playerId!, 'kiss');
+    expect(okGift.ok).toBe(true);
+    expect(okGift.senderSocketId).toBe('s1');
+    expect(okGift.targetSocketId).toBe('s2');
+    expect(okGift.event?.targetPlayerId).toBe(j2.playerId);
+    expect(okGift.event?.stickerId).toBe('kiss');
+  });
 });

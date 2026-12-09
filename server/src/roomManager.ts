@@ -1,10 +1,13 @@
 import crypto from 'node:crypto';
 import {
+  GiftStickerEvent,
   MAX_PLAYER_LIVES,
   PLAYER_COLORS,
   PlayerColor,
   RoomActionResponse,
   RoomSettings,
+  STICKER_CATALOG,
+  StickerId,
   createInitialTokens,
   resolveBoardFormat,
 } from '@ludo/shared';
@@ -679,6 +682,48 @@ export class RoomManager {
     return {
       fromPlayerId: seat.player.id,
       targetSocketId: target.socketId,
+    };
+  }
+
+  sendGift(
+    socketId: string,
+    targetPlayerId: string,
+    stickerId: StickerId
+  ): {
+    ok: boolean;
+    error?: string;
+    senderSocketId?: string;
+    targetSocketId?: string;
+    event?: GiftStickerEvent;
+  } {
+    const seat = this.getSeat(socketId);
+    if (!seat) return { ok: false, error: 'Not in a room.' };
+    if (targetPlayerId === seat.player.id) {
+      return { ok: false, error: 'Choose another player to send a gift.' };
+    }
+    const validSticker = STICKER_CATALOG.some((s) => s.id === stickerId);
+    if (!validSticker) {
+      return { ok: false, error: 'Invalid sticker.' };
+    }
+    const target = seat.room.players.find(
+      (p) => p.id === targetPlayerId && p.connected && p.socketId
+    );
+    if (!target || !target.socketId) {
+      return { ok: false, error: 'That player is currently offline.' };
+    }
+    const event: GiftStickerEvent = {
+      id: crypto.randomUUID(),
+      fromPlayerId: seat.player.id,
+      fromName: seat.player.name,
+      targetPlayerId: target.id,
+      stickerId,
+      timestamp: Date.now(),
+    };
+    return {
+      ok: true,
+      senderSocketId: socketId,
+      targetSocketId: target.socketId,
+      event,
     };
   }
 }

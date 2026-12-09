@@ -208,6 +208,32 @@ export interface VoiceSignalData {
   };
 }
 
+export const STICKER_CATALOG = [
+  { id: 'flower', emoji: '🌸', label: 'Flower' },
+  { id: 'rose', emoji: '🌹', label: 'Rose' },
+  { id: 'kiss', emoji: '😘', label: 'Kiss' },
+  { id: 'heart', emoji: '❤️', label: 'Heart' },
+  { id: 'hug', emoji: '🤗', label: 'Hug' },
+  { id: 'clap', emoji: '👏', label: 'Clap' },
+  { id: 'fire', emoji: '🔥', label: 'Fire' },
+  { id: 'crown', emoji: '👑', label: 'Crown' },
+  { id: 'laugh', emoji: '😂', label: 'Laugh' },
+  { id: 'wink', emoji: '😉', label: 'Wink' },
+  { id: 'party', emoji: '🎉', label: 'Party' },
+  { id: 'coffee', emoji: '☕', label: 'Chai' },
+] as const;
+
+export type StickerId = (typeof STICKER_CATALOG)[number]['id'];
+
+export interface GiftStickerEvent {
+  id: string;
+  fromPlayerId: string;
+  fromName: string;
+  targetPlayerId: string;
+  stickerId: StickerId;
+  timestamp: number;
+}
+
 export interface ServerToClientEvents {
   'room:state': (state: RoomState) => void;
   'room:kicked': (payload: { reason: string }) => void;
@@ -222,6 +248,7 @@ export interface ServerToClientEvents {
   }) => void;
   'game:token_moved': (event: LastMoveEvent) => void;
   'voice:signal': (payload: { fromPlayerId: string; signal: VoiceSignalData }) => void;
+  'gift:received': (event: GiftStickerEvent) => void;
   'error:toast': (payload: { message: string }) => void;
 }
 
@@ -256,4 +283,8 @@ export interface ClientToServerEvents {
   'game:play_again': (ack?: (res: { ok: boolean; error?: string }) => void) => void;
   'voice:set_state': (payload: { enabled: boolean }) => void;
   'voice:signal': (payload: { targetPlayerId: string; signal: VoiceSignalData }) => void;
+  'gift:send': (
+    payload: { targetPlayerId: string; stickerId: StickerId },
+    ack?: (res: { ok: boolean; error?: string }) => void
+  ) => void;
 }

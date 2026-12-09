@@ -7,6 +7,7 @@ import {
   PLAYER_COLORS,
   PlayerColor,
   ServerToClientEvents,
+  StickerId,
   VoiceSignalData,
 } from '@ludo/shared';
 import { RoomManager } from './roomManager.js';
@@ -210,6 +211,31 @@ io.on('connection', (socket) => {
       fromPlayerId: relay.fromPlayerId,
       signal: payload.signal as unknown as VoiceSignalData,
     });
+  });
+
+  socket.on('gift:send', (payload, ack) => {
+    if (
+      !isPlainObject(payload) ||
+      typeof payload.targetPlayerId !== 'string' ||
+      typeof payload.stickerId !== 'string'
+    ) {
+      safeAck(ack, { ok: false, error: 'Invalid gift payload.' });
+      return;
+    }
+    const res = roomManager.sendGift(
+      socket.id,
+      payload.targetPlayerId,
+      payload.stickerId as StickerId
+    );
+    if (!res.ok || !res.event || !res.targetSocketId) {
+      safeAck(ack, { ok: false, error: res.error || 'Could not send gift.' });
+      return;
+    }
+    io.to(res.targetSocketId).emit('gift:received', res.event);
+    if (res.senderSocketId && res.senderSocketId !== res.targetSocketId) {
+      io.to(res.senderSocketId).emit('gift:received', res.event);
+    }
+    safeAck(ack, { ok: true });
   });
 
   socket.on('disconnect', () => {

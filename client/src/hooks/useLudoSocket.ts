@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 import {
   ClientToServerEvents,
+  GiftStickerEvent,
   LastMoveEvent,
   PlayerColor,
   RoomActionResponse,
   RoomSettings,
   RoomState,
   ServerToClientEvents,
+  StickerId,
 } from '@ludo/shared';
 import { soundEngine } from '../utils/sound';
 import { getRoomCodeFromUrl } from '../utils/inviteLink';
@@ -44,6 +46,9 @@ export function useLudoSocket() {
   const [toast, setToast] = useState<string | null>(null);
   const [diceVisual, setDiceVisual] = useState<DiceRollVisual | null>(null);
   const [lastMoveEvent, setLastMoveEvent] = useState<LastMoveEvent | null>(null);
+  const [activeGiftsByPlayer, setActiveGiftsByPlayer] = useState<
+    Record<string, GiftStickerEvent>
+  >({});
 
   const activeRoomCodeRef = useRef<string | null>(
     sessionStorage.getItem('hexaludo_active_room')
@@ -174,6 +179,22 @@ export function useLudoSocket() {
 
     socket.on('error:toast', ({ message }) => {
       showToast(message);
+    });
+
+    socket.on('gift:received', (event) => {
+      soundEngine.playGift();
+      setActiveGiftsByPlayer((prev) => ({
+        ...prev,
+        [event.targetPlayerId]: event,
+      }));
+      setTimeout(() => {
+        setActiveGiftsByPlayer((prev) => {
+          if (prev[event.targetPlayerId]?.id !== event.id) return prev;
+          const next = { ...prev };
+          delete next[event.targetPlayerId];
+          return next;
+        });
+      }, 3200);
     });
 
     return () => {
@@ -347,6 +368,15 @@ export function useLudoSocket() {
     });
   }, [showToast]);
 
+  const sendGift = useCallback(
+    (targetPlayerId: string, stickerId: StickerId) => {
+      socketRef.current?.emit('gift:send', { targetPlayerId, stickerId }, (res) => {
+        if (!res.ok && res.error) showToast(res.error);
+      });
+    },
+    [showToast]
+  );
+
   return {
     socket: socketRef.current,
     connected,
@@ -357,6 +387,7 @@ export function useLudoSocket() {
     dismissToast: () => setToast(null),
     diceVisual,
     lastMoveEvent,
+    activeGiftsByPlayer,
     createRoom,
     joinRoom,
     leaveRoom,
@@ -367,5 +398,6 @@ export function useLudoSocket() {
     rollDice,
     moveToken,
     playAgain,
+    sendGift,
   };
 }
